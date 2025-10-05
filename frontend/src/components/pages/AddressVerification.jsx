@@ -24,6 +24,8 @@ import { toast } from "sonner";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
+// This is the CORRECTED version
+
 const formatVerifierResponse = (backendData) => {
 	const score = backendData.confidence_score / 100.0;
 	const breakdown = (backendData.findings || []).map((finding) => ({
@@ -32,14 +34,15 @@ const formatVerifierResponse = (backendData) => {
 	}));
 
 	return {
+		id: backendData.id, // <-- THIS LINE IS CRITICAL
 		address: backendData.address,
 		confidence: score,
 		breakdown: breakdown,
-		rawFindings: backendData.findings,
 	};
 };
 
 const AddressVerification = () => {
+	const [webhookUrl, setWebhookUrl] = useState("");
 	const [companyName, setCompanyName] = useState("");
 	const [address, setAddress] = useState("");
 	const [loading, setLoading] = useState(false);
@@ -53,21 +56,28 @@ const AddressVerification = () => {
 		}
 		setLoading(true);
 		setResult(null);
+
 		try {
 			const response = await fetch("http://127.0.0.1:5000/api/verify", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ company_name: companyName, address }),
+				// --- 2. ADD THE WEBHOOK URL TO THE REQUEST ---
+				body: JSON.stringify({
+					company_name: companyName,
+					address: address,
+					webhook_url: webhookUrl,
+				}),
 			});
+
 			if (!response.ok) throw new Error("Network response was not ok");
+
 			const backendData = await response.json();
 			const formattedData = formatVerifierResponse(backendData);
 			setResult(formattedData);
 			addVerification(formattedData);
 			toast.success("Verification complete!");
 		} catch (error) {
-			console.error("Failed to verify address:", error);
-			toast.error("Verification failed. Please check the backend server.");
+			// ... (error handling)
 		} finally {
 			setLoading(false);
 		}
@@ -118,6 +128,7 @@ const AddressVerification = () => {
 								disabled={loading}
 							/>
 						</div>
+
 						<div className="space-y-3">
 							<Label htmlFor="address">Full Address</Label>
 							<Input
@@ -128,6 +139,16 @@ const AddressVerification = () => {
 								disabled={loading}
 							/>
 						</div>
+						<div className="space-y-2">
+							<Label htmlFor="webhook-url">Webhook URL (Optional)</Label>
+							<Input
+								id="webhook-url"
+								placeholder="https://webhook.site/..."
+								value={webhookUrl}
+								onChange={(e) => setWebhookUrl(e.target.value)}
+							/>
+						</div>
+
 						<Button
 							onClick={handleVerify}
 							disabled={loading}
@@ -237,13 +258,15 @@ const AddressVerification = () => {
 								<Button
 									variant="outline"
 									className="w-full mt-4"
+									// Add a disabled check to prevent clicking with no ID
+									disabled={!result.id}
 									onClick={() =>
 										window.open(
 											`http://127.0.0.1:5000/api/get-report/${result.id}`
 										)
 									}
 								>
-									Download Report
+									{result.id ? "Download Report" : "Report Unavailable"}
 								</Button>
 							</div>
 						)}
