@@ -2,20 +2,21 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import Dashboard from "./components/pages/Dashboard";
 import AddressVerification from "./components/pages/AddressVerification";
+import ExportPage from "./components/pages/ExportPage"; // NEW
 import { Toaster } from "sonner";
 import { cn } from "./lib/utils";
 import { VerificationProvider } from './contexts/VerificationContext'; 
-// 1. IMPORT THE PROVIDER
 
 // Icons
-import { Shield, Home, Search } from "lucide-react";
+import { Shield, Home, Search, Upload, Download } from "lucide-react"; // NEW ICONS
 
-// Main Navigation Component (No changes needed here)
+// Main Navigation Component
 const Navigation = () => {
   const location = useLocation();
   const navItems = [
     { path: "/", label: "Dashboard", icon: Home },
     { path: "/verify", label: "Verify Address", icon: Search },
+    { path: "/export", label: "BulkVerify", icon: Download }, // NEW LINK
   ];
 
   return (
@@ -56,13 +57,13 @@ function App() {
   return (
     <div className="min-h-screen bg-secondary/50">
       <BrowserRouter>
-        {/* 2. WRAP YOUR ROUTED COMPONENTS WITH THE PROVIDER */}
         <VerificationProvider>
           <Navigation />
           <main className="max-w-7xl mx-auto px-6 py-8">
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/verify" element={<AddressVerification />} />
+              <Route path="/export" element={<ExportPage />} /> {/* NEW ROUTE */}
             </Routes>
           </main>
         </VerificationProvider>
